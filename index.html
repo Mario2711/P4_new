@@ -24,15 +24,15 @@ body{margin:0;background:#000;color:#fff;font:18px/1.4 system-ui,sans-serif;-web
 
 
 .pf,.pl{position:absolute;display:none;background:rgba(255,255,255,var(--st,.55))}
-.pf{left:52%;right:10.5%}  /* profil na tacce: 80% szerokosci tacki, wysrodkowany */
-.pl{left:8%;width:18%;background:rgba(255,255,255,var(--sr,.5))}  /* profil na rolkowcu: 75% szerokosci rolki, wysrodkowany */
+.pf{left:var(--pf-l,52%);right:var(--pf-r,10.5%)}  /* profil na tacce: 80% szer tacki, liczone ze stref */
+.pl{left:var(--pl-l,8%);width:var(--pl-w,18%);background:rgba(255,255,255,var(--sr,.5))}  /* profil na rolkowcu: 75% szer rolki */
 .pf i,.mv i{position:absolute;left:0;right:0;top:50%;height:calc(100cqh*2/1750);margin-top:calc(100cqh*-1/1750);background:#000} /* kreska środka profilu: 2 px obrazka, jak kreski w tackach */
 .on .pf,.on .pl{display:block}
 .pf,.pl,.mv{box-shadow:inset 0 0 0 var(--ob,0) #fff} /* biała otoczka do wewnątrz: nie zmienia długości ani położenia profilu */
 /* ślad trasy: od piły (0) w górę po rolkach, potem w prawo do układarki; biały, przezroczystość z Ustawień (--sa) */
 .tv,.th{position:absolute;display:none;background:rgba(255,255,255,var(--sa,.3))}
-.tv{left:8%;width:18%;bottom:0}
-.th{left:calc(236.7*var(--k));right:calc(100% - 467.1*var(--k) - (100% - 559.8*var(--k))*.05)}
+.tv{left:var(--pl-l,8%);width:var(--pl-w,18%);bottom:0}
+.th{left:var(--th-l,26%);right:var(--th-r,48%)}  /* poziomy ślad: od końca rolkowca do profilu na tacce */
 .on .tv,.on .th{display:block}
 .wyl .tv,.wyl .th{display:none}
 /* Auto_wyjazd: profil jedzie od piły w górę po rolkach, potem w prawo na układarkę */
@@ -479,7 +479,23 @@ $('close').addEventListener('click',()=>{if(history.state&&history.state.set)his
 addEventListener('popstate',closeSet);
 // ===== SZEROKOŚCI STREF (rolkowiec/pasy/tacki, suma 900) =====
 // Wpisujesz 2 pola, trzecie (ostatnio nieruszane) wylicza się samo. Pasy >= MINP.
-function rysujTlo(){ if(window.drawBG) window.drawBG(S.wr,S.wp,S.wt); }
+function rysujTlo(){
+  if(window.drawBG) window.drawBG(S.wr,S.wp,S.wt);
+  // granice stref w % szerokosci .line (viewBox 900): rolkowiec 0..wr, pasy wr..wr+wp, tacki wr+wp..900
+  const R=S.wr,P=S.wp,T=S.wt, pas0=R, tac0=R+P;
+  const pc=x=>x/900*100;
+  // rolka: oryginalnie x47-265 w strefie [0..R]. Profil 75% rolki wysrodkowany.
+  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*0.75, plL=rolkaL+(rolkaW-plW)/2;
+  document.body.style.setProperty('--pl-l',pc(plL)+'%');
+  document.body.style.setProperty('--pl-w',pc(plW)+'%');
+  // tacka: oryginalnie x424-849 w strefie [tac0..900]. Profil 80% tacki wysrodkowany.
+  const tackaL=tac0, tackaW=T, pfW=tackaW*0.80, pfL=tackaL+(tackaW-pfW)/2, pfR=900-(pfL+pfW);
+  document.body.style.setProperty('--pf-l',pc(pfL)+'%');
+  document.body.style.setProperty('--pf-r',pc(pfR)+'%');
+  // poziomy slad: od konca rolkowca (R) do lewej krawedzi profilu (pfL)
+  document.body.style.setProperty('--th-l',pc(R)+'%');
+  document.body.style.setProperty('--th-r',pc(900-pfL)+'%');
+}
 let ostatnie=['wr','wt'];  // dwa ostatnio edytowane pola; trzecie jest wyliczane
 function przeliczSzer(zmienione){
   // zmienione = id pola ktore user wlasnie zmienil. Staje sie "wpisane", wypada najstarsze.
