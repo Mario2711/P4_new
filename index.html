@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v9</title>
+<title>P4_new v10</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="9">
+<meta name="ver" content="10">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -29,6 +29,7 @@ body{margin:0;background:#000;color:#fff;font:18px/1.4 system-ui,sans-serif;-web
 .pl{left:var(--pl-l,8%);width:var(--pl-w,18%);background:rgba(255,255,255,var(--sr,.5))}  /* profil na rolkowcu: 75% szer rolki */
 .pf i,.mv i{position:absolute;left:0;right:0;top:50%;height:calc(100cqh*2/1750);margin-top:calc(100cqh*-1/1750);background:#000} /* kreska środka profilu: 2 px obrazka, jak kreski w tackach */
 .on .pf,.on .pl{display:block}
+.jeden-duch .pl{display:none!important}  /* 1 duch: brak ducha na rolkowcu, slad (tv/th) zostaje */
 .pf,.pl,.mv{box-shadow:inset 0 0 0 var(--ob,0) #fff} /* biała otoczka do wewnątrz: nie zmienia długości ani położenia profilu */
 /* ślad trasy: od piły (0) w górę po rolkach, potem w prawo do układarki; biały, przezroczystość z Ustawień (--sa) */
 .tv,.th{position:absolute;display:none;background:rgba(255,255,255,var(--sa,.3))}
@@ -143,6 +144,9 @@ input[type=range]:disabled{opacity:.6}
     <div><label for="g">Zapas na tacce (mm)</label><input id="g" inputmode="decimal"></div>
     <div class="f" id="f"></div>
   </div>
+  <h3>Duchy</h3>
+  <div class="seg" id="duchy"><button type="button" data-v="1">1 duch</button><button type="button" data-v="2">2 duchy</button></div>
+  <p class="note"><b>1 duch</b> – jeden profil robi całą drogę i zostaje na tacce (ślad pokazuje trasę).<br><b>2 duchy</b> – duch zostaje też na rolkowcu.</p>
   <h3>Rodzaj profili</h3>
   <div class="seg" id="r"><button type="button" data-v="0">Sztywne</button><button type="button" data-v="1">Elastyczne</button></div>
   <p class="note"><b>Sztywne</b> – mogą leżeć nad przerwą między tackami 4 i 5 (255 cm bez podparcia).<br><b>Elastyczne</b> – E/C i Auto _ Centre układają je w obrębie jednej grupy tacek, bez przerwy pod profilem. Profil za długi na jedną grupę i tak musi przejść nad przerwą.</p>
@@ -186,7 +190,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v9</p>
+  <p class="ver">P4_new v10</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -242,7 +246,7 @@ window.drawBG=function(R0,P0,T0){
 <script>
 {
 const LEN=17500, MIN=2650, MAX=17450;
-const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370,dr:75,dt:80};
+const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370,dr:75,dt:80,duchy:2};
 const MINW=250;  // minimum kazdej strefy (lekko nagiete z 300, by byl luz do regulacji przy sumie 900)
 const STEP=()=>S.k*10; // skok UP/DOWN: piksele obrazka, 1 px = 1 cm
 // tacki w cm od piły (z obrazka 1 px = 1 cm); zestaw 1–4 ma środek 595 cm
@@ -259,8 +263,8 @@ let dp=0,start=0;
 
 const v=()=>S.d/S.m;
 function fill(){for(const k in DEF)$(k).value=String(S[k]).replace('.',',');mode()}
-function mode(){document.body.classList.toggle('palec',S.p===1);for(const id of ['p','r','spd'])for(const b of $(id).children)b.classList.toggle('sel',+b.dataset.v===S[id])}
-for(const id of ['p','r','spd'])for(const b of $(id).children)b.addEventListener('click',()=>{S[id]=+b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}mode()});
+function mode(){document.body.classList.toggle('palec',S.p===1);document.body.classList.toggle('jeden-duch',S.duchy===1);for(const id of ['p','r','spd','duchy'])for(const b of $(id).children)b.classList.toggle('sel',+b.dataset.v===S[id])}
+for(const id of ['p','r','spd','duchy'])for(const b of $(id).children)b.addEventListener('click',()=>{S[id]=+b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}mode()});
 // Elastyczne: profil nie może leżeć nad przerwą między tackami 4 i 5.
 const wolno=(s,e,sh)=>S.r!==1||e<=TR[4][0]+sh||s>=TR[3][1]+sh;
 // Tryb "Palcem": przeciąganie po obrazku linii, profil jedzie za palcem (w górę = dalej od piły).
@@ -441,7 +445,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='9';
+const VER='10';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
