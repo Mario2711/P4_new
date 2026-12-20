@@ -1,4 +1,4 @@
-const C='p4new-v17';
+const C='p4new-v18';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{});
