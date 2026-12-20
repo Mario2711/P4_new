@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v6</title>
+<title>P4_new v7</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="6">
+<meta name="ver" content="7">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v6</p>
+  <p class="ver">P4_new v7</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -352,15 +352,20 @@ function draw(){
 let J=null;
 function stopJazda(){
   if(!J)return;cancelAnimationFrame(J);J=null;
-  $('line').classList.remove('jedzie','j1');for(const el of [$('th'),$('mv')])el.removeAttribute('style');
+  $('line').classList.remove('jedzie','j1');for(const el of [$('th'),$('mv'),$('tv')])el.removeAttribute('style');
 }
 function jazda(){
   if(!dp||!S.aw)return;if(J){draw();return}
   draw();
-  const ln=$('line'),W=ln.clientWidth,
-    kk=(innerWidth-24)*.52/900,m=(W-559.8*kk)*.05,
-    x0=76.5*kk,w0=160.2*kk,x1=467.1*kk+m,w1=W-x1-92.7*kk-m,
-    t1=(S.w>0?S.w:start/v())*1000,t2=Math.max(0,S.x)*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
+  const ln=$('line'),W=ln.clientWidth;
+  // pozycje jadacego profilu ze STREF (viewBox 900): na rolce = profil rolkowca, na tacce = profil tacki
+  const R=S.wr,P=S.wp,T=S.wt, tac0=R+P;
+  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*0.75, plL=rolkaL+(rolkaW-plW)/2;
+  const tackaL=tac0, pfW=T*0.80, pfL=tackaL+(T-pfW)/2;
+  const u=x=>x/900*W;                        // jednostki viewBox -> piksele .line
+  const x0=u(plL),w0=u(plW),x1=u(pfL),w1=u(pfW);  // start (rolka) -> cel (tacka)
+  const konRol=u(R);                          // koniec rolkowca (dla sladu th)
+  const t1=(S.w>0?S.w:start/v())*1000,t2=Math.max(0,S.x)*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
   ln.classList.add('jedzie','j1');
   mv.style.height=h+'%';th.style.right='auto';
   const t0=performance.now();
@@ -372,7 +377,7 @@ function jazda(){
       ln.classList.remove('j1');tv.style.height=start/LEN*100+'%';
       const p=t2?Math.min(1,(d-t1)/t2):1,e=p*p*(3-2*p),x=x0+(x1-x0)*e;
       mv.style.top=(LEN-start-dp)/LEN*100+'%';mv.style.left=x+'px';mv.style.width=w0+(w1-w0)*e+'px';
-      th.style.width=Math.max(0,x-236.7*kk)+'px';
+      th.style.width=Math.max(0,x-konRol)+'px';
       if(p>=1){draw();return}
     }
     J=requestAnimationFrame(krok);
@@ -430,7 +435,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='6';
+const VER='7';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
