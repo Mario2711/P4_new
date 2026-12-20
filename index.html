@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v21</title>
+<title>P4_new v22</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="21">
+<meta name="ver" content="22">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -157,11 +157,12 @@ input[type=range]:disabled{opacity:.6}
   <div class="seg" id="spd"><button type="button" data-v="1">Szybko</button><button type="button" data-v="2">Średnio</button><button type="button" data-v="3">Wolno</button></div>
   <p class="note">Jak szybko profil jedzie za palcem. <b>Szybko</b> – jak dotąd. Odsunięcie palca w bok nadal dodatkowo zwalnia (do precyzji).</p>
   <h3>Auto_wyjazd</h3>
+  <div class="seg" id="ar"><button type="button" data-v="1">Auto rolki</button><button type="button" data-v="0">Ręcznie</button></div>
   <div class="grid">
     <div><label for="w">Jazda w górę (s)</label><input id="w" inputmode="decimal"></div>
     <div><label for="x">Zjazd w prawo (s)</label><input id="x" inputmode="decimal"></div>
   </div>
-  <p class="note">Jazda w górę: 0 = prawdziwy czas (tyle, ile pokazuje Czas). Inna liczba = zawsze tyle sekund, niezależnie od długości profilu.</p>
+  <p class="note"><b>Auto rolki</b> – góra i prawo jadą prędkością rolkowca (Droga/Czas z pomiaru). Czas w górę i w prawo liczą się same z drogi; pola poniżej tylko pokazują wynik.<br><b>Ręcznie</b> – wpisujesz sekundy. Jazda w górę: 0 = prawdziwy czas (tyle, ile pokazuje Czas). Inna liczba = zawsze tyle sekund, niezależnie od długości profilu.</p>
   <h3>Przezroczystość profili (%)</h3>
   <div class="grid">
     <div><label for="q">Cień (ślad)</label><input id="q" inputmode="decimal"></div>
@@ -190,7 +191,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v21</p>
+  <p class="ver">P4_new v22</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -246,7 +247,7 @@ window.drawBG=function(R0,P0,T0){
 <script>
 {
 const LEN=17500, MIN=2650, MAX=17450;
-const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370,dr:75,dt:80,duchy:2};
+const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:5,x:5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370,dr:75,dt:80,duchy:2,ar:1};
 const MINW=250;  // minimum kazdej strefy (lekko nagiete z 300, by byl luz do regulacji przy sumie 900)
 const STEP=()=>S.k*10; // skok UP/DOWN: piksele obrazka, 1 px = 1 cm
 // tacki w cm od piły (z obrazka 1 px = 1 cm); zestaw 1–4 ma środek 595 cm
@@ -263,8 +264,8 @@ let dp=0,start=0;
 
 const v=()=>S.d/S.m;
 function fill(){for(const k in DEF)$(k).value=String(S[k]).replace('.',',');mode()}
-function mode(){document.body.classList.toggle('palec',S.p===1);document.body.classList.toggle('jeden-duch',S.duchy===1);for(const id of ['p','r','spd','duchy'])for(const b of $(id).children)b.classList.toggle('sel',+b.dataset.v===S[id])}
-for(const id of ['p','r','spd','duchy'])for(const b of $(id).children)b.addEventListener('click',()=>{S[id]=+b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}mode()});
+function mode(){document.body.classList.toggle('palec',S.p===1);document.body.classList.toggle('jeden-duch',S.duchy===1);for(const id of ['p','r','spd','duchy','ar'])for(const b of $(id).children)b.classList.toggle('sel',+b.dataset.v===S[id]);arSync()}
+for(const id of ['p','r','spd','duchy','ar'])for(const b of $(id).children)b.addEventListener('click',()=>{S[id]=+b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}mode()});
 // Elastyczne: profil nie może leżeć nad przerwą między tackami 4 i 5.
 const wolno=(s,e,sh)=>S.r!==1||e<=TR[4][0]+sh||s>=TR[3][1]+sh;
 // Tryb "Palcem": przeciąganie po obrazku linii, profil jedzie za palcem (w górę = dalej od piły).
@@ -332,6 +333,31 @@ function edge(m){
 for(const m of ['pr','ty','pa'])$(m).addEventListener('click',()=>edge(m));
 function count(){const sh=(S.c-S.z-MID4)/10,M=S.g/10,s=start/10,e=(start+dp)/10;return TR.filter(t=>t[0]+sh-M>=s&&t[1]+sh+M<=e).length}
 
+// Auto rolki: ta sama predkosc LINIOWA NA EKRANIE (px/s) w gore i w prawo, tak jak widzi oko.
+// Predkosc pionowa na ekranie = v/LEN * wysokosc_linii (stala, bo dystans i czas rosna razem).
+// Czas w prawo = droga_prawo_px / predkosc_pionowa_px. Liczony w locie w jazda() z realnego ekranu.
+// Tu (bez znajomosci wymiarow linii na starcie) dajemy przyblizenie do pokazania w polu x i blokujemy pola.
+function czasPrawo(lineW,lineH){
+  if(!(lineW>0&&lineH>0))return S.x;
+  const R=S.wr,T=S.wt, tac0=R+S.wp;
+  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*(S.dr/100), plL=rolkaL+(rolkaW-plW)/2;
+  const pfW=T*(S.dt/100), pfL=tac0+(T-pfW)/2;
+  const u=x=>x/900*lineW;
+  const drogaPrawoPx=Math.max(0,u(pfL+pfW)-u(plL+plW));  // px ekranu: prawa krawedz tacki - prawy brzeg rolki
+  const vPionPx=v()/LEN*lineH;                            // px ekranu/s w pionie = predkosc rolkowca na ekranie
+  return vPionPx>0?drogaPrawoPx/vPionPx:S.x;
+}
+function arSync(){
+  const on=S.ar===1;
+  for(const id of ['w','x']){$(id).readOnly=on;$(id).style.opacity=on?'.5':'1';}
+  if(on){
+    S.w=0;  // gora: prawdziwy czas z drogi (predkosc rolkowca)
+    const ln=$('line');
+    S.x=+czasPrawo(ln.clientWidth,ln.clientHeight).toFixed(2);  // przyblizenie dla podgladu
+    $('w').value=String(S.w).replace('.',',');
+    $('x').value=String(S.x).replace('.',',');
+  }
+}
 function draw(){
   stopJazda();
   $('aw').classList.toggle('akt',!!S.aw);$('line').classList.toggle('wyl',!S.aw);
@@ -375,7 +401,9 @@ function jazda(){
   const u=x=>x/900*W;                        // jednostki viewBox -> piksele .line
   const x0=u(plL),w0=u(plW),x1=u(pfL),w1=u(pfW);  // start (rolka) -> cel (tacka)
   const duch1R=u(plL+plW);                     // prawy brzeg ducha 1 = start poziomego sladu (ciagla trasa)
-  const t1=(S.w>0?S.w:start/v())*1000,t2=Math.max(0,S.x)*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
+  // Auto rolki: czas w prawo liczony na ekranie (ta sama predkosc px/s co jazda w gore). Recznie: pole x.
+  const xSek=S.ar===1?czasPrawo(W,ln.clientHeight):Math.max(0,S.x);
+  const t1=(S.w>0?S.w:start/v())*1000,t2=xSek*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
   ln.classList.add('jedzie','j1');
   mv.style.height=h+'%';th.style.right='auto';th.style.left=duch1R+'px';
   const t0=performance.now();
@@ -441,14 +469,16 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{x0=null;s
 
 for(const k in DEF)$(k).addEventListener('input',()=>{
   const n=num($(k).value);if(!isNaN(n)){S[k]=n;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-  formula();if(k==='dr'||k==='dt')rysujTlo();draw();
+  formula();if(k==='dr'||k==='dt')rysujTlo();
+  if(['d','m','dr','dt'].includes(k))arSync();  // predkosc lub geometria ducha zmieniona -> przelicz czas prawo
+  draw();
 });
 // Aktualizacja: pobierz stronę z pominięciem pamięci telefonu i GitHuba, potem przeładuj.
 function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promise.all([location.href,'./','./index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{}))).then(()=>location.reload())}
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='21';
+const VER='22';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -518,6 +548,7 @@ function rysujTlo(){
   // poziomy slad = ciagla trasa: od prawego brzegu ducha 1 (koniec jazdy w gore) do lewej krawedzi ducha 2 na tacce
   document.body.style.setProperty('--th-l',pc(plL+plW)+'%');
   document.body.style.setProperty('--th-r',pc(900-pfL)+'%');
+  if(typeof arSync==='function')arSync();  // geometria zmieniona -> przelicz czas prawo (Auto rolki)
 }
 let ostatnie=['wr','wt'];  // dwa ostatnio edytowane pola; trzecie jest wyliczane
 function przeliczSzer(zmienione){
