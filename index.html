@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P4_układarka</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<style>
+*{box-sizing:border-box}
+:root{--k:calc((100vw - 24px)*.52/900);--h0:clamp(34px,4.7svh,44px);--h:calc(var(--h0)*.8);--f:calc(var(--h)*.6)} /* wzorzec E/C: wysokość (80% dawnej) i czcionka (60% wysokości) */
+html{background:#000}
+body{margin:0;background:#000;color:#fff;font:18px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+.main{height:100svh;display:grid;grid-template-columns:minmax(0,1fr) calc(36% - 10.5px);grid-template-rows:minmax(0,1fr) auto;gap:10px 14px;padding:10px 12px 14px}
+.line{position:relative;height:100%;container-type:size}
+.line>svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block} /* 100cqh = wysokość obrazka linii (1750 px obrazka) */
+
+
+
+
+
+
+
+.pf,.pl{position:absolute;display:none;background:rgba(255,255,255,var(--st,.55))}
+.pf{left:calc(467.1*var(--k) + (100% - 559.8*var(--k))*.05);right:calc(92.7*var(--k) + (100% - 559.8*var(--k))*.05)}
+.pl{left:calc(76.5*var(--k));width:calc(160.2*var(--k));background:rgba(255,255,255,var(--sr,.5))}
+.pf i,.mv i{position:absolute;left:0;right:0;top:50%;height:calc(100cqh*2/1750);margin-top:calc(100cqh*-1/1750);background:#000} /* kreska środka profilu: 2 px obrazka, jak kreski w tackach */
+.on .pf,.on .pl{display:block}
+.pf,.pl,.mv{box-shadow:inset 0 0 0 var(--ob,0) #fff} /* biała otoczka do wewnątrz: nie zmienia długości ani położenia profilu */
+/* ślad trasy: od piły (0) w górę po rolkach, potem w prawo do układarki; biały, przezroczystość z Ustawień (--sa) */
+.tv,.th{position:absolute;display:none;background:rgba(255,255,255,var(--sa,.3))}
+.tv{left:calc(76.5*var(--k));width:calc(160.2*var(--k));bottom:0}
+.th{left:calc(236.7*var(--k));right:calc(100% - 467.1*var(--k) - (100% - 559.8*var(--k))*.05)}
+.on .tv,.on .th{display:block}
+.wyl .tv,.wyl .th{display:none}
+/* Auto_wyjazd: profil jedzie od piły w górę po rolkach, potem w prawo na układarkę */
+.mv{position:absolute;display:none;background:rgba(255,255,255,var(--st,.55))} /* jadący profil tak jasny jak profil na układarce */
+.jedzie .mv{display:block}.jedzie .pf{display:none}
+.jedzie.j1 .pl,.jedzie.j1 .th{display:none}
+.side{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.side>*{flex-shrink:0}
+.rng{margin-top:3svh;text-align:center;color:#888;font-size:calc(var(--h0)*.425);white-space:nowrap}
+input.dp{width:100%;height:var(--h);border:0;border-radius:4px;background:#2a2a2a;color:#fff;text-align:center;font-size:var(--f);font-weight:400;padding:0}
+input.dp:focus{outline:none}
+.kb input.dp{outline:1px solid #777}
+/* własna klawiatura: w miejscu liczb i UP/DOWN, ta sama wysokość, nic nie skacze */
+.low{display:grid}.low>*{grid-area:1/1}
+.dat{display:flex;flex-direction:column}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,1fr);gap:6px;visibility:hidden;container-type:size;margin:0 -6px 0 calc(-8px - 50*var(--k));position:relative;z-index:1} /* klawiatura: 6 px od niebieskiego pola (przez czarny margines obrazka i przerwę) i 6 px od krawędzi telefonu */
+.kp button{height:auto;padding:0;background:#2a2a2a;border-radius:4px;font-size:min((25cqh - 4.5px)*.6,(33.3cqw - 4px)*.75)} /* klawisze wypełniają całe miejsce; czcionka 60% wysokości, ale nie szersza niż klawisz */
+.kp button[data-k]{color:#aaa}
+.kb .kp{visibility:visible}.kb .dat{visibility:hidden}
+button{height:var(--h);border:0;border-radius:2px;background:#454545;color:#fff;font-size:var(--f);font-weight:400;touch-action:manipulation}
+button:active{filter:brightness(.6)}
+button{-webkit-tap-highlight-color:transparent}
+.tops{display:flex;flex-direction:column;gap:2.4svh}.low{margin-bottom:auto}
+.yl{background:#ffff00;color:#000;font-weight:600}.gr{background:#16f15a;color:#000;font-weight:600}
+.ec{background:#0000ff;margin-top:2.4svh}
+.row{display:grid;grid-template-columns:3.45em 1fr;font-size:calc(var(--h0)*.425);white-space:nowrap;padding-left:4%;font-variant-numeric:tabular-nums}
+.row b{font-weight:400}
+.t1{margin-top:2svh}.e1{margin-top:3.5svh}
+.err{color:#ff6b6b;font-size:14px;min-height:18px;text-align:center}
+#aw.akt{background:#fff;color:#000}
+#ac,#aw{font-weight:600;padding:0;white-space:nowrap;font-size:calc(var(--h)*.55)}
+.pusto .tops>:not(.opn):not(#aw),.pusto .row,.pusto #up,.pusto #down,.pusto .sl{visibility:hidden}
+#up{margin-top:3svh}#down{margin-top:2.4svh}
+.sl{grid-column:1/-1;padding:0 4px;touch-action:none}
+.sl input{pointer-events:none}
+input[type=range].fine::-webkit-slider-thumb{background:#b6ffcb}
+input[type=range].fine::-moz-range-thumb{background:#b6ffcb}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:12.4px;border-radius:5px;background:linear-gradient(90deg,#f5e400 var(--p,0%),#fff var(--p,0%));margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:34px;border-radius:6px;background:#16f15a;border:2px solid #222}
+input[type=range]::-moz-range-thumb{width:22px;height:34px;border-radius:6px;background:#16f15a;border:2px solid #222}
+input[type=range]:disabled{opacity:.6}
+.set{position:fixed;inset:0;z-index:5;background:#000;color:#ddd;overflow:auto;padding:12px 14px 20px}
+.main,.set{touch-action:pan-y} /* ruch w bok obsługuje program (przesuwanie Ustawień), w pionie przewija przeglądarka */
+.set[hidden]{display:none}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.sh b{font-size:22px;color:#fff}
+.sh button{height:40px;padding:0 16px;font-size:17px;background:#0000ff}
+.set h3{font-size:16px;color:#fff;margin:14px 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #333;border-radius:8px;overflow:hidden}#spd{grid-template-columns:1fr 1fr 1fr}
+.seg button{height:42px;border-radius:0;background:#111;color:#aaa;font-size:16px}
+.seg button.sel{background:#16f15a;color:#000;font-weight:600}
+.palec .main{grid-template-rows:minmax(0,1fr)}
+.palec .sl{display:none}
+.palec .line{touch-action:none}
+.opn{background:#0000ff;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid label{font-size:13px;color:#aaa}
+.grid input{display:block;width:100%;height:42px;margin-top:3px;font-size:19px;border:1px solid #333;border-radius:8px;background:#111;color:#fff;padding:0 10px}
+.f{grid-column:1/-1;font:14px/1.5 ui-monospace,monospace;background:#111;padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.rs{display:block;width:100%;font-size:17px;height:44px;background:#222;color:#7da2ff;margin-top:12px}
+.ver{text-align:center;color:#777;font-size:14px;margin:14px 0 0}
+.note{font-size:13px;color:#888;margin:12px 0 0}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:#0000ff;color:#fff;font-size:var(--f);padding:10px 18px;border-radius:8px;white-space:nowrap}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="main">
+  <div class="line" id="line"><svg class="bg" viewBox="0 0 900 1750" preserveAspectRatio="none"></svg><div class="tv" id="tv"></div><div class="th" id="th"></div><div class="pl" id="pl"></div><div class="pf" id="pf"><i></i></div><div class="mv" id="mv"><i></i></div></div>
+  <div class="side">
+    <div class="rng">2650 – 17450</div>
+    <input class="dp" id="dp" type="text" inputmode="none" readonly autocomplete="off">
+    <button class="ec" id="ec" type="button">E / C</button>
+    <div class="err" id="err"></div>
+    <div class="low">
+      <div class="dat">
+        <div class="row t1">Czas _<b id="t"></b></div>
+        <div class="row">Tacki _<b id="n"></b></div>
+        <div class="row e1"><span id="le">dystans _ E</span><b id="e"></b></div>
+        <div class="row"><span id="ls">dystans _ S</span><b id="s"></b></div>
+        <button id="up" type="button">UP</button>
+        <button id="down" type="button">DOWN</button>
+      </div>
+      <div class="kp" id="kp"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" data-k="c">C</button><button type="button">0</button><button type="button" data-k="b">⌫</button></div>
+    </div>
+    <div class="tops">
+      <button class="opn" id="open" type="button">Ustawienia</button>
+      <button class="yl" id="ty" type="button">Tył</button>
+      <button class="gr" id="pa" type="button">Parking</button>
+      <button class="yl" id="pr" type="button">Przód</button>
+      <button id="ac" type="button">Auto_Centre</button>
+      <button id="aw" type="button">Auto_wyjazd</button>
+    </div>
+  </div>
+  <div class="sl"><input type="range" id="sl" min="0" max="17500" step="10" value="0" disabled aria-label="Przesuw profilu"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="set" id="set" hidden>
+  <div class="sh"><b>Ustawienia</b><button type="button" id="close">Zamknij</button></div>
+  <h3>Ustawienia wzoru</h3>
+  <div class="grid">
+    <div><label for="c">Środek profilu (mm)</label><input id="c" inputmode="decimal"></div>
+    <div><label for="z">Zjazd stołu (mm)</label><input id="z" inputmode="decimal"></div>
+    <div><label for="d">Droga z pomiaru (mm)</label><input id="d" inputmode="decimal"></div>
+    <div><label for="m">Czas z pomiaru (s)</label><input id="m" inputmode="decimal"></div>
+    <div><label for="g">Zapas na tacce (mm)</label><input id="g" inputmode="decimal"></div>
+    <div class="f" id="f"></div>
+  </div>
+  <h3>Rodzaj profili</h3>
+  <div class="seg" id="r"><button type="button" data-v="0">Sztywne</button><button type="button" data-v="1">Elastyczne</button></div>
+  <p class="note"><b>Sztywne</b> – mogą leżeć nad przerwą między tackami 4 i 5 (255 cm bez podparcia).<br><b>Elastyczne</b> – E/C i Auto _ Centre układają je w obrębie jednej grupy tacek, bez przerwy pod profilem. Profil za długi na jedną grupę i tak musi przejść nad przerwą.</p>
+  <h3>Przesuwanie profilu</h3>
+  <div class="seg" id="p"><button type="button" data-v="0">Suwak</button><button type="button" data-v="1">Palcem</button></div>
+  <p class="note"><b>Suwak</b> – pasek pod obrazkiem. Odsuń palec w górę, a profil zwolni do precyzyjnych poprawek.<br><b>Palcem</b> – chwyć w dowolnym miejscu obrazka linii i przeciągnij w górę lub w dół, profil jedzie razem z palcem. Suwak znika, obrazek robi się wyższy.<br>UP i DOWN działają w obu trybach.</p>
+  <h3>Prędkość palcem</h3>
+  <div class="seg" id="spd"><button type="button" data-v="1">Szybko</button><button type="button" data-v="2">Średnio</button><button type="button" data-v="3">Wolno</button></div>
+  <p class="note">Jak szybko profil jedzie za palcem. <b>Szybko</b> – jak dotąd. Odsunięcie palca w bok nadal dodatkowo zwalnia (do precyzji).</p>
+  <h3>Auto_wyjazd</h3>
+  <div class="grid">
+    <div><label for="w">Jazda w górę (s)</label><input id="w" inputmode="decimal"></div>
+    <div><label for="x">Zjazd w prawo (s)</label><input id="x" inputmode="decimal"></div>
+  </div>
+  <p class="note">Jazda w górę: 0 = prawdziwy czas (tyle, ile pokazuje Czas). Inna liczba = zawsze tyle sekund, niezależnie od długości profilu.</p>
+  <h3>Przezroczystość profili (%)</h3>
+  <div class="grid">
+    <div><label for="q">Cień (ślad)</label><input id="q" inputmode="decimal"></div>
+    <div><label for="qr">Na rolkowcu</label><input id="qr" inputmode="decimal"></div>
+    <div><label for="qt">Na tackach</label><input id="qt" inputmode="decimal"></div>
+    <div><label for="ob">Biała otoczka (px)</label><input id="ob" inputmode="decimal"></div>
+  </div>
+  <p class="note">Wszystkie są białe: 0 = pełna biel, 100 = niewidoczny. Cień widać tylko przy włączonym Auto_wyjazd.<br>Otoczka: pełna biel wokół profili, od 0 (brak) do 4 px.</p>
+  <h3>Dodatkowe ustawienia (piksele, 1 px = 1 cm)</h3>
+  <div class="grid">
+    <div><label for="k">Skok UP/DOWN (px)</label><input id="k" inputmode="decimal"></div>
+  </div>
+  <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
+  <button type="button" id="upd" class="rs">Aktualizuj program</button>
+  <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
+  <p class="ver">P4_new v1-test</p>
+</div>
+
+<script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
+<script>
+{const NS='http://www.w3.org/2000/svg';const svg=document.querySelector('svg.bg');
+const G=JSON.parse(document.getElementById('bgdata').textContent);
+function R(x,y,w,h,fill,stroke){const r=document.createElementNS(NS,'rect');
+r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('fill',fill);
+if(stroke){r.setAttribute('stroke',stroke);r.setAttribute('stroke-width',1)}svg.appendChild(r)}
+R(...G.slup,'#5b94ff');
+for(const [y,x0,x1] of G.tasmy) R(x0,y,x1-x0,G.tasmaH,'#00ff00','#000');
+const [rx,rw]=G.rolkaX;
+for(const y of G.niebY) R(rx,y,rw,G.rolkaH,'#0202fa');
+for(const y of G.czerY) R(rx,y,rw,G.rolkaH,'#ff0000');
+R(...G.stol,'#808080');
+const [tx,tw]=G.tackaX,th=G.tackaH,T=[...G.tackiY].sort((a,b)=>a-b);
+for(const y of T){R(tx,y,tw,th,'#ffff00','#000');const p=5;
+const l0=G.mostki[0][0]+G.mostki[0][1],l1=G.mostki[1][0],r0=G.mostki[1][0]+G.mostki[1][1],r1=G.mostki[2][0];
+R(l0,y+p,l1-l0,th-2*p,'#5b94ff','#0202fa');R(r0,y+p,r1-r0,th-2*p,'#5b94ff','#0202fa');
+R(tx,y+th/2-1,tw,2,'#000');}
+for(let i=0;i<T.length-1;i++){R(tx,(T[i]+th+T[i+1])/2-1,tw,2,'#000')}}
+</script>
+<script>
+{
+const LEN=17500, MIN=2650, MAX=17450;
+const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1};
+const STEP=()=>S.k*10; // skok UP/DOWN: piksele obrazka, 1 px = 1 cm
+// tacki w cm od piły (z obrazka 1 px = 1 cm); zestaw 1–4 ma środek 595 cm
+const TR=[[320,375],[485,540],[650,705],[815,870],[1125,1180],[1290,1345],[1455,1510],[1620,1675]];
+const LINE=1745; // koniec linii dla profilu (cm)
+const MID4=5950;
+const KEY='rolkowiec-v1';
+const $=id=>document.getElementById(id);
+const num=v=>parseFloat(String(v).replace(',','.').replace(/\s/g,''));
+const pl=(n,k)=>n.toLocaleString('pl-PL',{minimumFractionDigits:k,maximumFractionDigits:k});
+let S={...DEF};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...DEF,...s}}catch(e){}
+let dp=0,start=0;
+
+const v=()=>S.d/S.m;
+function fill(){for(const k in DEF)$(k).value=String(S[k]).replace('.',',');mode()}
+function mode(){document.body.classList.toggle('palec',S.p===1);for(const id of ['p','r','spd'])for(const b of $(id).children)b.classList.toggle('sel',+b.dataset.v===S[id])}
+for(const id of ['p','r','spd'])for(const b of $(id).children)b.addEventListener('click',()=>{S[id]=+b.dataset.v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}mode()});
+// Elastyczne: profil nie może leżeć nad przerwą między tackami 4 i 5.
+const wolno=(s,e,sh)=>S.r!==1||e<=TR[4][0]+sh||s>=TR[3][1]+sh;
+// Tryb "Palcem": przeciąganie po obrazku linii, profil jedzie za palcem (w górę = dalej od piły).
+// Palec odsunięty w bok od profilu = wolniej, strefy co 50 px: x1, x2, x4, x6 (jak na suwaku).
+{const ln=$('line');let y0=null,acc,g;
+const gain=x=>{const r=$('pf').getBoundingClientRect(),d=x<r.left?r.left-x:x>r.right?x-r.right:0;return d<50?1:d<100?2:d<150?4:6};
+ln.addEventListener('pointerdown',e=>{if(!dp||S.p!==1)return;e.preventDefault();y0=e.clientY;acc=start;g=gain(e.clientX)});
+addEventListener('pointermove',e=>{if(y0===null)return;
+  const n=gain(e.clientX);if(n!==g){g=n;try{navigator.vibrate(15)}catch(x){}}
+  acc=Math.max(0,Math.min(LINE*10-dp,acc-(e.clientY-y0)*LEN/ln.clientHeight/g/(({1:1,2:1.8,3:3})[S.spd]||1)));y0=e.clientY;start=Math.round(acc/10)*10;draw()});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{y0=null});}
+function formula(){$('f').textContent='T = (środek tacek − DP/2) / ('+pl(S.d,0)+' / '+pl(S.m,1)+')  →  '+pl(v(),1)+' mm/s. Dla 4 tacek środek = '+pl(S.c,0)+' − '+pl(S.z,0)+' = '+pl(S.c-S.z,0)+' mm, inne zestawy przesunięte o odstęp tacek.'}
+// Profil łapie jak najwięcej CAŁYCH tacek, środek na środku skrajnych tacek (równe zwisy), przy remisie bliżej piły.
+function place(dpmm,strict=true){
+  const L=dpmm/10, M=S.g/10, sh=(S.c-S.z-MID4)/10;
+  let best=null;
+  for(let i=0;i<TR.length;i++)for(let j=i;j<TR.length;j++){
+    if(L<TR[j][1]-TR[i][0]+2*M)continue;
+    const mid=(TR[i][0]+TR[j][1])/2+sh;
+    const c=Math.min(Math.max(mid,L/2),LINE-L/2), s=c-L/2, e=c+L/2;
+    if(strict&&!wolno(s,e,sh))continue;
+    const cov=TR.map((t,k)=>k).filter(k=>TR[k][0]+sh-M>=s&&TR[k][1]+sh+M<=e);
+    if(!cov.length)continue;
+    const a=TR[cov[0]][0]+sh, b=TR[cov[cov.length-1]][1]+sh;
+    if(c<a||c>b)continue;
+    const key=[cov.length,-Math.round(Math.abs(c-(a+b)/2)),-c];
+    if(!best||key[0]>best.k[0]||(key[0]===best.k[0]&&(key[1]>best.k[1]||(key[1]===best.k[1]&&key[2]>best.k[2]))))best={k:key,c,n:cov.length};
+  }
+  if(!best&&strict)return place(dpmm,false);
+  return best?{c:best.c*10,n:best.n}:{c:S.c-S.z,n:0};
+}
+// Auto _ Centre: najbliższy dobry układ. Dla każdego zestawu tacek profil na środku zestawu (lub dociśnięty do końca linii),
+// koszt = przesunięcie + 2 × większy zwis. Wygrywa najmniejszy koszt: blisko i bez dużego zwisu.
+function centre(){
+  const L=dp/10,M=S.g/10,sh=(S.c-S.z-MID4)/10,cur=start/10+L/2;let best=null;
+  for(const strict of [true,false])if(!best)for(let i=0;i<TR.length;i++)for(let j=i;j<TR.length;j++){
+    const a=TR[i][0]+sh,b=TR[j][1]+sh;
+    if(L<b-a+2*M)continue;
+    const c=Math.min(Math.max((a+b)/2,L/2),LINE-L/2), s=c-L/2, e=c+L/2;
+    if(s>a-M||e<b+M||(strict&&!wolno(s,e,sh)))continue;
+    const cost=Math.abs(c-cur)+2*Math.max(a-s,e-b);
+    if(!best||cost<best.cost)best={cost,c};
+  }
+  if(best){start=Math.round((best.c-L/2)*10);draw()}
+}
+$('ac').addEventListener('click',()=>{if(dp)centre()});
+// Dwa stuknięcia w obrazek linii = Auto _ Centre (stuknięcie: krótko i prawie bez ruchu palca).
+{const ln=$('line');let t0=0,x0=0,y0=0,last=0;
+ln.addEventListener('pointerdown',e=>{t0=Date.now();x0=e.clientX;y0=e.clientY});
+ln.addEventListener('pointerup',e=>{
+  if(!dp)return;
+  if(Date.now()-t0>300||Math.hypot(e.clientX-x0,e.clientY-y0)>10){last=0;return}
+  const now=Date.now();if(now-last<400){last=0;centre()}else last=now;
+});}
+// Przód / Tył / Parking: wyrównanie do skrajnych tacek układu, na którym profil stoi (tacki przykryte w całości).
+// Gdy profil nie przykrywa żadnej całej tacki, najpierw Auto _ Centre.
+function edge(m){
+  if(!dp)return;
+  const sh=(S.c-S.z-MID4)/10,M=S.g/10,pod=()=>TR.filter(t=>t[0]+sh-M>=start/10&&t[1]+sh+M<=(start+dp)/10);
+  let k=pod();if(!k.length){centre();k=pod();if(!k.length)return}
+  const a=k[0][0]+sh,b=k[k.length-1][1]+sh;
+  // Parking: koniec najwyżej 70 cm za ostatnią tacką (za tacką 8 to siatka), ale profil nie schodzi z pierwszej tacki.
+  start=Math.round((m==='pr'?a:m==='ty'?b-dp/10:Math.min(b+70-dp/10,a))*10);draw();
+}
+for(const m of ['pr','ty','pa'])$(m).addEventListener('click',()=>edge(m));
+function count(){const sh=(S.c-S.z-MID4)/10,M=S.g/10,s=start/10,e=(start+dp)/10;return TR.filter(t=>t[0]+sh-M>=s&&t[1]+sh+M<=e).length}
+
+function draw(){
+  stopJazda();
+  $('aw').classList.toggle('akt',!!S.aw);$('line').classList.toggle('wyl',!S.aw);
+  for(const[k,c] of [['q','--sa'],['qr','--sr'],['qt','--st']])document.body.style.setProperty(c,1-Math.max(0,Math.min(100,S[k]))/100);
+  document.body.style.setProperty('--ob',Math.max(0,Math.min(4,S.ob))+'px');
+  const on=dp>0;
+  document.body.classList.toggle('pusto',!on);
+  $('line').classList.toggle('on',on);
+  $('sl').disabled=!on;
+  $('le').textContent=on?'End _':'dystans _ E';$('ls').textContent=on?'Start _':'dystans _ S';
+  if(!on){$('t').textContent=$('e').textContent=$('s').textContent=$('n').textContent='';$('sl').style.setProperty('--p','0%');return}
+  start=Math.max(0,Math.min(LINE*10-dp,start)); // koniec profilu najdalej do siatki (1745 cm)
+  const end=start+dp, top=(LEN-end)/LEN*100, h=dp/LEN*100;
+  for(const el of [$('pf'),$('pl'),$('th')]){el.style.top=top+'%';el.style.height=h+'%'}
+  $('tv').style.height=start/LEN*100+'%';
+  $('t').textContent=(start/v()).toFixed(2);
+  $('n').textContent=count();
+  // End i Start w mm, z jednego zaokrąglenia: End − Start = długość profilu.
+  const E=Math.round(end);
+  $('e').textContent=E;
+  $('s').textContent=E-dp;
+  const sl=$('sl'),mx=LINE*10-dp;sl.max=mx;sl.value=start;
+  sl.style.setProperty('--p',(mx?start/mx*100:0)+'%');
+}
+
+// Auto_wyjazd: jazda w górę (Ustawienia: 0 = prawdziwy czas z pola Czas), potem zjazd w prawo (domyślnie 0,8 s). Ślad rośnie za profilem.
+// Ponowne stuknięcie albo każdy inny ruch profilu przerywa jazdę i pokazuje stan końcowy.
+let J=null;
+function stopJazda(){
+  if(!J)return;cancelAnimationFrame(J);J=null;
+  $('line').classList.remove('jedzie','j1');for(const el of [$('th'),$('mv')])el.removeAttribute('style');
+}
+function jazda(){
+  if(!dp||!S.aw)return;if(J){draw();return}
+  draw();
+  const ln=$('line'),W=ln.clientWidth,
+    kk=(innerWidth-24)*.52/900,m=(W-559.8*kk)*.05,
+    x0=76.5*kk,w0=160.2*kk,x1=467.1*kk+m,w1=W-x1-92.7*kk-m,
+    t1=(S.w>0?S.w:start/v())*1000,t2=Math.max(0,S.x)*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
+  ln.classList.add('jedzie','j1');
+  mv.style.height=h+'%';th.style.right='auto';
+  const t0=performance.now();
+  const krok=t=>{
+    const d=t-t0;
+    if(d<t1){const y=start*d/t1;
+      mv.style.left=x0+'px';mv.style.width=w0+'px';mv.style.top=(LEN-y-dp)/LEN*100+'%';tv.style.height=y/LEN*100+'%';
+    }else{
+      ln.classList.remove('j1');tv.style.height=start/LEN*100+'%';
+      const p=t2?Math.min(1,(d-t1)/t2):1,e=p*p*(3-2*p),x=x0+(x1-x0)*e;
+      mv.style.top=(LEN-start-dp)/LEN*100+'%';mv.style.left=x+'px';mv.style.width=w0+(w1-w0)*e+'px';
+      th.style.width=Math.max(0,x-236.7*kk)+'px';
+      if(p>=1){draw();return}
+    }
+    J=requestAnimationFrame(krok);
+  };
+  J=requestAnimationFrame(krok);
+}
+// Auto_wyjazd włącz/wyłącz: włączony = biały przycisk, ślad widoczny, jazda po każdym E/C. Wyłączony = bez śladu i bez jazdy.
+$('aw').addEventListener('click',()=>{S.aw=S.aw?0:1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}draw();jazda()});
+
+function enter(){
+  const n=Math.round(num($('dp').value));
+  if(!(n>=MIN&&n<=MAX)){$('err').textContent='Długość od '+MIN+' do '+MAX+' mm';return}
+  $('err').textContent='';dp=n;start=place(dp).c-dp/2;kb(false);draw();jazda();
+}
+function clear(){dp=0;$('dp').value='';$('err').textContent='';kb(true);draw()}
+// Własna klawiatura cyfrowa zamiast systemowej.
+function kb(on){document.body.classList.toggle('kb',on)}
+$('dp').addEventListener('click',()=>kb(true));
+for(const b of $('kp').children)b.addEventListener('click',()=>{const f=$('dp'),k=b.dataset.k;
+  f.value=k==='c'?'':k==='b'?f.value.slice(0,-1):(f.value+b.textContent).slice(0,5);$('err').textContent=''});
+{let lt,long=false;const ec=$('ec');
+ec.addEventListener('pointerdown',e=>{e.preventDefault();long=false;lt=setTimeout(()=>{long=true;clear();try{navigator.vibrate(40)}catch(x){}},600)});
+ec.addEventListener('pointerup',()=>{clearTimeout(lt);if(!long)enter()});
+for(const ev of ['pointerleave','pointercancel'])ec.addEventListener(ev,()=>clearTimeout(lt));
+ec.addEventListener('contextmenu',e=>e.preventDefault());}
+
+function hold(id,dir){
+  let t1,t2;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  $(id).addEventListener('pointerdown',e=>{
+    if(!dp)return;e.preventDefault();
+    start+=dir*STEP();draw();
+    t1=setTimeout(()=>{t2=setInterval(()=>{start+=dir*STEP();draw()},70)},400);
+  });
+  for(const ev of ['pointerup','pointerleave','pointercancel'])$(id).addEventListener(ev,stop);
+}
+hold('up',1);hold('down',-1);
+// Suwak: przeciąganie względne. Palec odsunięty w górę od paska = wolniej, strefy co 50 px: x1, x2, x4, x6.
+{const sl=$('sl'),box=sl.parentNode;let x0=null,acc,g;
+const gain=y=>{const r=sl.getBoundingClientRect(),d=Math.abs(y-(r.top+r.bottom)/2);return d<50?1:d<100?2:d<150?4:6};
+box.addEventListener('pointerdown',e=>{if(!dp)return;e.preventDefault();x0=e.clientX;acc=start;g=1});
+addEventListener('pointermove',e=>{
+  if(x0===null)return;
+  const n=gain(e.clientY);if(n!==g){g=n;sl.classList.toggle('fine',g>1);try{navigator.vibrate(15)}catch(x){}}
+  acc=Math.max(0,Math.min(LINE*10-dp,acc+(e.clientX-x0)*(LINE*10-dp)/(sl.clientWidth-22)/g));x0=e.clientX;
+  start=Math.round(acc/10)*10;draw()});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{x0=null;sl.classList.remove('fine')});}
+
+for(const k in DEF)$(k).addEventListener('input',()=>{
+  const n=num($(k).value);if(!isNaN(n)){S[k]=n;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  formula();draw();
+});
+// Aktualizacja: pobierz stronę z pominięciem pamięci telefonu i GitHuba, potem przeładuj.
+function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promise.all([location.href,'./','./index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{}))).then(()=>location.reload())}
+$('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
+// Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
+// Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
+const VER='1';
+function check(){
+  if(dp)return;
+  fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/name="ver" content="(\d+)"/);
+    if(!m||m[1]===VER||dp)return;
+    try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}
+    update();
+  }).catch(()=>{});
+}
+// Napis po przeładowaniu z aktualizacji (3 s).
+{let f=null;try{f=sessionStorage.getItem('from');sessionStorage.removeItem('from')}catch(e){}
+if(f!==null){const t=$('toast');t.textContent=f!==VER?'Zaktualizowano do v'+VER:'Masz najnowszą wersję v'+VER;t.hidden=false;setTimeout(()=>t.hidden=true,3000)}}
+check();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+setInterval(()=>{if(!document.hidden)check()},30000);
+$('reset').addEventListener('click',()=>{S={...DEF};try{localStorage.removeItem(KEY)}catch(e){}fill();formula();draw()});
+
+// Ustawienia leżą po prawej stronie ekranu głównego i wjeżdżają razem z nim (przycisk albo przesunięcie palcem).
+const st=$('set'),mn=document.querySelector('.main');let jest=false,tz;
+// f: 0 = Ustawienia na ekranie, 1 = schowane z prawej
+function poz(f,anim){for(const[el,t] of [[mn,f-1],[st,f]]){el.style.transition=anim?'transform .22s ease-out':'none';el.style.transform='translateX('+t*100+'%)'}}
+function openSet(gest){clearTimeout(tz);if(gest!==true){st.hidden=false;st.scrollTop=0;poz(1,false);st.offsetWidth}jest=true;poz(0,true);try{history.pushState({set:1},'')}catch(e){}}
+function schowaj(){jest=false;poz(1,true);clearTimeout(tz);tz=setTimeout(()=>{st.hidden=true;for(const el of [mn,st])el.style.transition=el.style.transform='';window.scrollTo(0,0)},230)}
+function closeSet(){if(jest)schowaj()}
+// Gest: w lewo na ekranie głównym = Ustawienia, w prawo w Ustawieniach = powrót. Strona jedzie za palcem.
+// Nie startuje z suwaka, UP/DOWN, E/C i z obrazka linii w trybie Palcem (tam palec przesuwa profil).
+{let x0,y0,t0,id=null,ruch=0,otw,f=1,po=-1e9;
+addEventListener('pointerdown',e=>{
+  otw=jest;const t=e.target;
+  if(!otw&&(t.closest('.sl,#up,#down,#ec')||(S.p===1&&dp&&t.closest('#line'))))return;
+  x0=e.clientX;y0=e.clientY;t0=e.timeStamp;id=e.pointerId;ruch=0},true);
+addEventListener('pointermove',e=>{
+  if(e.pointerId!==id)return;
+  const dx=e.clientX-x0,dy=e.clientY-y0;
+  if(!ruch){
+    if(Math.hypot(dx,dy)<12)return;
+    if(Math.abs(dx)<Math.abs(dy)*1.5||(otw?dx<0:dx>0)){id=null;return}
+    ruch=1;clearTimeout(tz);if(!otw){st.hidden=false;st.scrollTop=0}
+  }
+  f=Math.max(0,Math.min(1,(otw?0:1)+dx/innerWidth));poz(f,false)},true);
+addEventListener('pointerup',e=>{
+  if(e.pointerId!==id)return;id=null;if(!ruch)return;po=e.timeStamp;
+  const szybko=e.timeStamp-t0<300;
+  if(otw){if(f>.25||(szybko&&f>.08))history.back();else poz(0,true)}
+  else{if(f<.75||(szybko&&f<.92))openSet(true);else schowaj()}},true);
+addEventListener('pointercancel',e=>{if(e.pointerId!==id)return;id=null;if(ruch){if(otw)poz(0,true);else schowaj()}},true);
+// po przesunięciu nie klika przycisku, z którego ruch się zaczął
+addEventListener('click',e=>{if(e.timeStamp-po<400){e.stopPropagation();e.preventDefault()}},true);}
+$('open').addEventListener('click',openSet);
+$('close').addEventListener('click',()=>{if(history.state&&history.state.set)history.back();else closeSet()});
+addEventListener('popstate',closeSet);
+fill();formula();kb(true);draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
