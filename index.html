@@ -165,6 +165,13 @@ input[type=range]:disabled{opacity:.6}
     <div><label for="ob">Biała otoczka (px)</label><input id="ob" inputmode="decimal"></div>
   </div>
   <p class="note">Wszystkie są białe: 0 = pełna biel, 100 = niewidoczny. Cień widać tylko przy włączonym Auto_wyjazd.<br>Otoczka: pełna biel wokół profili, od 0 (brak) do 4 px.</p>
+  <h3>Szerokości (suma = 900, wpisz 2, trzecie wyliczy się samo)</h3>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+    <div><label for="wr">Rolkowiec</label><input id="wr" inputmode="numeric"></div>
+    <div><label for="wp">Pasy</label><input id="wp" inputmode="numeric"></div>
+    <div><label for="wt">Tacki</label><input id="wt" inputmode="numeric"></div>
+  </div>
+  <p class="note">Wpisz dwie wartości, trzecia dopełni do 900. Pasy nie mniej niż <b id="minp">169</b>. Rolki i tacki zachowują kształt, pasy i tło dopasowują się same.</p>
   <h3>Dodatkowe ustawienia (piksele, 1 px = 1 cm)</h3>
   <div class="grid">
     <div><label for="k">Skok UP/DOWN (px)</label><input id="k" inputmode="decimal"></div>
@@ -177,28 +184,55 @@ input[type=range]:disabled{opacity:.6}
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
 <script>
-{const NS='http://www.w3.org/2000/svg';const svg=document.querySelector('svg.bg');
-const G=JSON.parse(document.getElementById('bgdata').textContent);
-function R(x,y,w,h,fill,stroke){const r=document.createElementNS(NS,'rect');
-r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('fill',fill);
-if(stroke){r.setAttribute('stroke',stroke);r.setAttribute('stroke-width',1)}svg.appendChild(r)}
-R(...G.slup,'#5b94ff');
-for(const [y,x0,x1] of G.tasmy) R(x0,y,x1-x0,G.tasmaH,'#00ff00','#000');
-const [rx,rw]=G.rolkaX;
-for(const y of G.niebY) R(rx,y,rw,G.rolkaH,'#0202fa');
-for(const y of G.czerY) R(rx,y,rw,G.rolkaH,'#ff0000');
-R(...G.stol,'#808080');
-const [tx,tw]=G.tackaX,th=G.tackaH,T=[...G.tackiY].sort((a,b)=>a-b);
-for(const y of T){R(tx,y,tw,th,'#ffff00','#000');const p=5;
-const l0=G.mostki[0][0]+G.mostki[0][1],l1=G.mostki[1][0],r0=G.mostki[1][0]+G.mostki[1][1],r1=G.mostki[2][0];
-R(l0,y+p,l1-l0,th-2*p,'#5b94ff','#0202fa');R(r0,y+p,r1-r0,th-2*p,'#5b94ff','#0202fa');
-R(tx,y+th/2-1,tw,2,'#000');}
-for(let i=0;i<T.length-1;i++){R(tx,(T[i]+th+T[i+1])/2-1,tw,2,'#000')}}
+window.drawBG=function(R0,P0,T0){
+ // R0=szer rolkowca, P0=szer pasow, T0=szer tacek. Suma 900. Sztywne: rolki, tacki. Pasy = przestrzen miedzy.
+ const NS='http://www.w3.org/2000/svg';const svg=document.querySelector('svg.bg');
+ const G=JSON.parse(document.getElementById('bgdata').textContent);
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ function R(x,y,w,h,fill,stroke){const r=document.createElementNS(NS,'rect');
+ r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('fill',fill);
+ if(stroke){r.setAttribute('stroke',stroke);r.setAttribute('stroke-width',1)}svg.appendChild(r)}
+ // granice stref (x): rolkowiec 0..R0, pasy R0..R0+P0, tacki R0+P0..R0+P0+T0
+ const pas0=R0, tac0=R0+P0, END=R0+P0+T0;   // END = 900
+ // TACKI: oryginalne x 424-849 (szer 425) mapuj na strefe tacek [tac0..END]
+ const mapT=x=>tac0+(x-424)/425*T0;
+ // ROLKI: oryginalne x 47-265 (margines 47, szer 218) mapuj na strefe rolkowca [0..R0]
+ const mapR=x=>x/265*R0;
+ // 1) slup (tlo pod tackami) = cala strefa tacek
+ R(tac0,0,T0,1750,'#5b94ff');
+ // 2) TASMY — automatycznie: krotkie przy rolkowcu, dlugie przez tacki. Z oryginalu wiemy ktore sa dlugie (x1>800).
+ for(const [y,x0,x1] of G.tasmy){
+   const dlugi=x1>800;
+   // dlugi: od konca rolkowca (lekko w pasy) przez cala strefe tacek do konca
+   // krotki: od lewej rolkowca do konca rolkowca + maly zachodzik w pasy
+   const nx0 = dlugi ? pas0-6 : mapR(x0);
+   const nx1 = dlugi ? END   : pas0+Math.min(P0*0.7, 73);  // krotki wchodzi ~73 lub 70% pasow
+   R(nx0,y,nx1-nx0,G.tasmaH,'#00ff00','#000');
+ }
+ // 3) ROLKI (sztywna wysokosc, skalowana szerokosc w strefie rolkowca)
+ const rW=219/265*R0;  // szerokosc rolki w strefie
+ for(const y of G.niebY) R(mapR(47),y,rW,G.rolkaH,'#0202fa');
+ for(const y of G.czerY) R(mapR(47),y,rW,G.rolkaH,'#ff0000');
+ R(mapR(47),1695,rW,55,'#808080');  // stol
+ // 4) TACKI (sztywne, w strefie tacek)
+ const th=G.tackaH,TY=[...G.tackiY].sort((a,b)=>a-b);
+ const tw=mapT(849)-mapT(424);
+ for(const y of TY){
+   R(mapT(424),y,tw,th,'#ffff00','#000');
+   const p=5;
+   const l0=mapT(G.mostki[0][0]+G.mostki[0][1]),l1=mapT(G.mostki[1][0]);
+   const r0=mapT(G.mostki[1][0]+G.mostki[1][1]),r1=mapT(G.mostki[2][0]);
+   R(l0,y+p,l1-l0,th-2*p,'#5b94ff','#0202fa');R(r0,y+p,r1-r0,th-2*p,'#5b94ff','#0202fa');
+   R(mapT(424),y+th/2-1,tw,2,'#000');   // linia srodka tacki
+ }
+ for(let i=0;i<TY.length-1;i++) R(mapT(424),(TY[i]+th+TY[i+1])/2-1,tw,2,'#000');  // linie przerw
+};
 </script>
 <script>
 {
 const LEN=17500, MIN=2650, MAX=17450;
-const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1};
+const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:281,wp:169,wt:450};
+const MINP=169;  // minimum szerokosci pasow
 const STEP=()=>S.k*10; // skok UP/DOWN: piksele obrazka, 1 px = 1 cm
 // tacki w cm od piły (z obrazka 1 px = 1 cm); zestaw 1–4 ma środek 595 cm
 const TR=[[320,375],[485,540],[650,705],[815,870],[1125,1180],[1290,1345],[1455,1510],[1620,1675]];
@@ -443,6 +477,34 @@ addEventListener('click',e=>{if(e.timeStamp-po<400){e.stopPropagation();e.preven
 $('open').addEventListener('click',openSet);
 $('close').addEventListener('click',()=>{if(history.state&&history.state.set)history.back();else closeSet()});
 addEventListener('popstate',closeSet);
+// ===== SZEROKOŚCI STREF (rolkowiec/pasy/tacki, suma 900) =====
+// Wpisujesz 2 pola, trzecie (ostatnio nieruszane) wylicza się samo. Pasy >= MINP.
+function rysujTlo(){ if(window.drawBG) window.drawBG(S.wr,S.wp,S.wt); }
+let ostatnie=['wr','wt'];  // dwa ostatnio edytowane pola; trzecie jest wyliczane
+function przeliczSzer(zmienione){
+  // zmienione = id pola ktore user wlasnie zmienil. Staje sie "wpisane", wypada najstarsze.
+  if(zmienione){ ostatnie=[zmienione, ostatnie.find(x=>x!==zmienione)]; }
+  const wylicz=['wr','wp','wt'].find(x=>!ostatnie.includes(x));  // trzecie
+  let a=ostatnie[0], b=ostatnie[1];
+  // ogranicz wpisane, zeby trzecie nie spadlo ponizej minimum (pasy) ani ponizej 60 (rolki/tacki)
+  const minOf=id=>id==='wp'?MINP:60;
+  S[wylicz]=900-S[a]-S[b];
+  if(S[wylicz]<minOf(wylicz)){ S[wylicz]=minOf(wylicz); /* przytnij ostatnio zmienione */
+    const inny=ostatnie.find(x=>x!==zmienione)||b;
+    S[inny]=900-S[wylicz]-S[zmienione||a];
+    if(S[inny]<minOf(inny)){S[inny]=minOf(inny);S[zmienione||a]=900-S[wylicz]-S[inny];}
+  }
+  // odswiez pola i blokady
+  for(const id of ['wr','wp','wt']){ $(id).value=Math.round(S[id]);
+    $(id).readOnly=(id===wylicz); $(id).style.opacity=(id===wylicz)?'.5':'1'; }
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  rysujTlo();
+}
+for(const id of ['wr','wp','wt']){
+  $(id).value=Math.round(S[id]);
+  $(id).addEventListener('input',()=>{ const n=parseInt($(id).value); if(isNaN(n))return; S[id]=n; przeliczSzer(id); });
+}
+przeliczSzer(null);  // ustaw startowy stan (narysuje tlo + zablokuje trzecie)
 fill();formula();kb(true);draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
