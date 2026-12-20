@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v7</title>
+<title>P4_new v8</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="7">
+<meta name="ver" content="8">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v7</p>
+  <p class="ver">P4_new v8</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -364,10 +364,10 @@ function jazda(){
   const tackaL=tac0, pfW=T*0.80, pfL=tackaL+(T-pfW)/2;
   const u=x=>x/900*W;                        // jednostki viewBox -> piksele .line
   const x0=u(plL),w0=u(plW),x1=u(pfL),w1=u(pfW);  // start (rolka) -> cel (tacka)
-  const konRol=u(R);                          // koniec rolkowca (dla sladu th)
+  const duch1R=u(plL+plW);                     // prawy brzeg ducha 1 = start poziomego sladu (ciagla trasa)
   const t1=(S.w>0?S.w:start/v())*1000,t2=Math.max(0,S.x)*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
   ln.classList.add('jedzie','j1');
-  mv.style.height=h+'%';th.style.right='auto';
+  mv.style.height=h+'%';th.style.right='auto';th.style.left=duch1R+'px';
   const t0=performance.now();
   const krok=t=>{
     const d=t-t0;
@@ -377,7 +377,7 @@ function jazda(){
       ln.classList.remove('j1');tv.style.height=start/LEN*100+'%';
       const p=t2?Math.min(1,(d-t1)/t2):1,e=p*p*(3-2*p),x=x0+(x1-x0)*e;
       mv.style.top=(LEN-start-dp)/LEN*100+'%';mv.style.left=x+'px';mv.style.width=w0+(w1-w0)*e+'px';
-      th.style.width=Math.max(0,x-konRol)+'px';
+      th.style.width=Math.max(0,x-duch1R)+'px';
       if(p>=1){draw();return}
     }
     J=requestAnimationFrame(krok);
@@ -435,7 +435,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='7';
+const VER='8';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -502,8 +502,8 @@ function rysujTlo(){
   const tackaL=tac0, tackaW=T, pfW=tackaW*0.80, pfL=tackaL+(tackaW-pfW)/2, pfR=900-(pfL+pfW);
   document.body.style.setProperty('--pf-l',pc(pfL)+'%');
   document.body.style.setProperty('--pf-r',pc(pfR)+'%');
-  // poziomy slad: od konca rolkowca (R) do lewej krawedzi profilu (pfL)
-  document.body.style.setProperty('--th-l',pc(R)+'%');
+  // poziomy slad = ciagla trasa: od prawego brzegu ducha 1 (koniec jazdy w gore) do lewej krawedzi ducha 2 na tacce
+  document.body.style.setProperty('--th-l',pc(plL+plW)+'%');
   document.body.style.setProperty('--th-r',pc(900-pfL)+'%');
 }
 let ostatnie=['wr','wt'];  // dwa ostatnio edytowane pola; trzecie jest wyliczane
