@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v10</title>
+<title>P4_new v11</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="10">
+<meta name="ver" content="11">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -190,7 +190,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v10</p>
+  <p class="ver">P4_new v11</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -385,8 +385,11 @@ function jazda(){
       mv.style.left=x0+'px';mv.style.width=w0+'px';mv.style.top=(LEN-y-dp)/LEN*100+'%';tv.style.height=y/LEN*100+'%';
     }else{
       ln.classList.remove('j1');tv.style.height=start/LEN*100+'%';
-      const p=t2?Math.min(1,(d-t1)/t2):1,e=p*p*(3-2*p),x=x0+(x1-x0)*e;
-      mv.style.top=(LEN-start-dp)/LEN*100+'%';mv.style.left=x+'px';mv.style.width=w0+(w1-w0)*e+'px';
+      const p=t2?Math.min(1,(d-t1)/t2):1,e=p*p*(3-2*p);
+      // profil rosnie W LEWO: prawa krawedz jedzie do celu, lewa dociaga sie za nia
+      const prawy0=x0+w0, prawy1=x1+w1, prawy=prawy0+(prawy1-prawy0)*e;  // prawa krawedz start->cel
+      const szer=w0+(w1-w0)*e, x=prawy-szer;                             // lewa krawedz = prawa - szerokosc
+      mv.style.top=(LEN-start-dp)/LEN*100+'%';mv.style.left=x+'px';mv.style.width=szer+'px';
       th.style.width=Math.max(0,x-duch1R)+'px';
       if(p>=1){draw();return}
     }
@@ -445,7 +448,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='10';
+const VER='11';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
