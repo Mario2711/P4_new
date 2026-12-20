@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v8</title>
+<title>P4_new v9</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="8">
+<meta name="ver" content="9">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -166,6 +166,12 @@ input[type=range]:disabled{opacity:.6}
     <div><label for="ob">Biała otoczka (px)</label><input id="ob" inputmode="decimal"></div>
   </div>
   <p class="note">Wszystkie są białe: 0 = pełna biel, 100 = niewidoczny. Cień widać tylko przy włączonym Auto_wyjazd.<br>Otoczka: pełna biel wokół profili, od 0 (brak) do 4 px.</p>
+  <h3>Szerokość ducha (% szerokości)</h3>
+  <div class="grid">
+    <div><label for="dr">Na rolkach</label><input id="dr" inputmode="numeric"></div>
+    <div><label for="dt">Na tackach</label><input id="dt" inputmode="numeric"></div>
+  </div>
+  <p class="note">Jaką część szerokości rolki / tacki zajmuje duch (profil). Domyślnie 75 i 80.</p>
   <h3>Szerokości (suma = 900, wpisz 2, trzecie wyliczy się samo)</h3>
   <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
     <div><label for="wr">Rolkowiec</label><input id="wr" inputmode="numeric"></div>
@@ -180,7 +186,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v8</p>
+  <p class="ver">P4_new v9</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -236,7 +242,7 @@ window.drawBG=function(R0,P0,T0){
 <script>
 {
 const LEN=17500, MIN=2650, MAX=17450;
-const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370};
+const DEF={c:6000,z:50,d:3200,m:5.2,g:0,k:2,p:1,r:0,w:0.3,x:0.5,q:70,qr:40,qt:40,ob:1,aw:0,spd:1,wr:280,wp:250,wt:370,dr:75,dt:80};
 const MINW=250;  // minimum kazdej strefy (lekko nagiete z 300, by byl luz do regulacji przy sumie 900)
 const STEP=()=>S.k*10; // skok UP/DOWN: piksele obrazka, 1 px = 1 cm
 // tacki w cm od piły (z obrazka 1 px = 1 cm); zestaw 1–4 ma środek 595 cm
@@ -360,8 +366,8 @@ function jazda(){
   const ln=$('line'),W=ln.clientWidth;
   // pozycje jadacego profilu ze STREF (viewBox 900): na rolce = profil rolkowca, na tacce = profil tacki
   const R=S.wr,P=S.wp,T=S.wt, tac0=R+P;
-  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*0.75, plL=rolkaL+(rolkaW-plW)/2;
-  const tackaL=tac0, pfW=T*0.80, pfL=tackaL+(T-pfW)/2;
+  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*(S.dr/100), plL=rolkaL+(rolkaW-plW)/2;
+  const tackaL=tac0, pfW=T*(S.dt/100), pfL=tackaL+(T-pfW)/2;
   const u=x=>x/900*W;                        // jednostki viewBox -> piksele .line
   const x0=u(plL),w0=u(plW),x1=u(pfL),w1=u(pfW);  // start (rolka) -> cel (tacka)
   const duch1R=u(plL+plW);                     // prawy brzeg ducha 1 = start poziomego sladu (ciagla trasa)
@@ -428,14 +434,14 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{x0=null;s
 
 for(const k in DEF)$(k).addEventListener('input',()=>{
   const n=num($(k).value);if(!isNaN(n)){S[k]=n;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-  formula();draw();
+  formula();if(k==='dr'||k==='dt')rysujTlo();draw();
 });
 // Aktualizacja: pobierz stronę z pominięciem pamięci telefonu i GitHuba, potem przeładuj.
 function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promise.all([location.href,'./','./index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{}))).then(()=>location.reload())}
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='8';
+const VER='9';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -495,11 +501,11 @@ function rysujTlo(){
   const R=S.wr,P=S.wp,T=S.wt, pas0=R, tac0=R+P;
   const pc=x=>x/900*100;
   // rolka: oryginalnie x47-265 w strefie [0..R]. Profil 75% rolki wysrodkowany.
-  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*0.75, plL=rolkaL+(rolkaW-plW)/2;
+  const rolkaL=47/265*R, rolkaW=219/265*R, plW=rolkaW*(S.dr/100), plL=rolkaL+(rolkaW-plW)/2;
   document.body.style.setProperty('--pl-l',pc(plL)+'%');
   document.body.style.setProperty('--pl-w',pc(plW)+'%');
   // tacka: oryginalnie x424-849 w strefie [tac0..900]. Profil 80% tacki wysrodkowany.
-  const tackaL=tac0, tackaW=T, pfW=tackaW*0.80, pfL=tackaL+(tackaW-pfW)/2, pfR=900-(pfL+pfW);
+  const tackaL=tac0, tackaW=T, pfW=tackaW*(S.dt/100), pfL=tackaL+(tackaW-pfW)/2, pfR=900-(pfL+pfW);
   document.body.style.setProperty('--pf-l',pc(pfL)+'%');
   document.body.style.setProperty('--pf-r',pc(pfR)+'%');
   // poziomy slad = ciagla trasa: od prawego brzegu ducha 1 (koniec jazdy w gore) do lewej krawedzi ducha 2 na tacce
