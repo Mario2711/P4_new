@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v23</title>
+<title>P4_new v24</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="23">
+<meta name="ver" content="24">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -191,7 +191,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v23</p>
+  <p class="ver">P4_new v24</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -350,10 +350,13 @@ function czasPrawo(lineW,lineH){
 function arSync(){
   const on=S.ar===1;
   for(const id of ['w','x']){$(id).readOnly=on;$(id).style.opacity=on?'.5':'1';}
+  // Auto rolki NIE nadpisuje zapisanych recznych w/x. Przy ON pola pokazuja wartosci auto (podglad),
+  // przy OFF wracaja do zapisanych recznych. Faktyczny czas auto liczy jazda() w locie.
   if(on){
-    S.w=0;  // gora: prawdziwy czas z drogi (predkosc rolkowca)
     const ln=$('line');
-    S.x=+czasPrawo(ln.clientWidth,ln.clientHeight).toFixed(2);  // przyblizenie dla podgladu
+    $('w').value='0';  // gora: prawdziwy czas z drogi
+    $('x').value=String(+czasPrawo(ln.clientWidth,ln.clientHeight).toFixed(2)).replace('.',',');
+  }else{
     $('w').value=String(S.w).replace('.',',');
     $('x').value=String(S.x).replace('.',',');
   }
@@ -403,7 +406,9 @@ function jazda(){
   const duch1R=u(plL+plW);                     // prawy brzeg ducha 1 = start poziomego sladu (ciagla trasa)
   // Auto rolki: czas w prawo liczony na ekranie (ta sama predkosc px/s co jazda w gore). Recznie: pole x.
   const xSek=S.ar===1?czasPrawo(W,ln.clientHeight):Math.max(0,S.x);
-  const t1=(S.w>0?S.w:start/v())*1000,t2=xSek*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
+  // Auto rolki: gora zawsze prawdziwy czas (predkosc rolkowca). Recznie: pole w (0 = prawdziwy czas).
+  const wGora=S.ar===1?0:S.w;
+  const t1=(wGora>0?wGora:start/v())*1000,t2=xSek*1000,mv=$('mv'),th=$('th'),tv=$('tv'),h=dp/LEN*100;
   ln.classList.add('jedzie','j1');
   mv.style.height=h+'%';th.style.right='auto';th.style.left=duch1R+'px';
   const t0=performance.now();
@@ -478,7 +483,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='23';
+const VER='24';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
