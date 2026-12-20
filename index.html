@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P4_new v3</title>
+<title>P4_new v4</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
-<meta name="ver" content="3">
+<meta name="ver" content="4">
 <meta name="color-scheme" content="dark">
 <style>
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ input[type=range]:disabled{opacity:.6}
   <p class="note">Zmiany zapisują się same w tym telefonie.<br>Ustawienia otwierasz też, przesuwając palcem w lewo po ekranie głównym, a zamykasz, przesuwając w prawo.</p>
   <button type="button" id="upd" class="rs">Aktualizuj program</button>
   <button type="button" id="reset" class="rs" style="color:#ff6b6b">Przywróć domyślne</button>
-  <p class="ver">P4_new v3</p>
+  <p class="ver">P4_new v4</p>
 </div>
 
 <script id="bgdata" type="application/json">{"slup": [424, 0, 426, 1750], "rolkaX": [47, 219], "rolkaH": 13, "niebY": [31, 86, 159, 201, 243, 285, 362, 397, 432, 467, 502, 566, 621], "czerY": [676, 740, 795, 850, 914, 939, 964, 1019, 1069, 1121, 1154, 1187, 1239, 1289, 1336, 1369, 1402, 1449, 1494, 1534, 1574, 1614, 1654], "tasmaH": 12, "tasmy": [[54, 309, 849], [117, 47, 338], [215, 309, 849], [326, 47, 336], [474, 309, 849], [536, 47, 338], [635, 309, 849], [705, 47, 338], [865, 309, 849], [883, 47, 336], [975, 309, 849], [993, 47, 338], [1093, 47, 338], [1111, 309, 849], [1195, 309, 849], [1213, 47, 338], [1313, 47, 338], [1331, 309, 849], [1423, 47, 338], [1441, 309, 849]], "tackiY": [75, 240, 405, 571, 880, 1045, 1210, 1375], "tackaH": 55, "tackaX": [424, 426], "mostki": [[424, 24], [632, 10], [827, 22]], "stol": [47, 1695, 219, 55]}</script>
@@ -201,14 +201,18 @@ window.drawBG=function(R0,P0,T0){
  const mapR=x=>x/265*R0;
  // 1) slup (tlo pod tackami) = cala strefa tacek
  R(tac0,0,T0,1750,'#5b94ff');
- // 2) TASMY — automatycznie: krotkie przy rolkowcu, dlugie przez tacki. Z oryginalu wiemy ktore sa dlugie (x1>800).
+ // 2) TASMY — zazebiaja sie. Tasma od TACEK wystaje w lewo zawsze o staly kawalek (WYST).
+ //    Tasma od ROLKOWCA rozciaga sie od lewej az do konca tasmy od tacek (zaklad).
+ const WYST=72;                 // ile tasma od tacek wystaje w lewo od tacek (stale)
+ const ZAKLAD=29;               // o ile tasma rolkowca zachodzi na tasme tacek (stale)
+ const tacTasmaL=tac0-WYST;     // lewy koniec dlugiej tasmy
  for(const [y,x0,x1] of G.tasmy){
    const dlugi=x1>800;
-   // dlugi: od konca rolkowca (lekko w pasy) przez cala strefe tacek do konca
-   // krotki: od lewej rolkowca do konca rolkowca + maly zachodzik w pasy
-   const nx0 = dlugi ? pas0-6 : mapR(x0);
-   const nx1 = dlugi ? END   : pas0+Math.min(P0*0.7, 73);  // krotki wchodzi ~73 lub 70% pasow
-   R(nx0,y,nx1-nx0,G.tasmaH,'#00ff00','#000');
+   if(dlugi){
+     R(tacTasmaL,y,END-tacTasmaL,G.tasmaH,'#00ff00','#000');   // od (tacki-72) do konca
+   }else{
+     R(mapR(47),y,(tacTasmaL+ZAKLAD)-mapR(47),G.tasmaH,'#00ff00','#000');  // od lewej rolkowca do zakladu z dluga
+   }
  }
  // 3) ROLKI (sztywna wysokosc, skalowana szerokosc w strefie rolkowca)
  const rW=219/265*R0;  // szerokosc rolki w strefie
@@ -426,7 +430,7 @@ function update(){try{sessionStorage.setItem('from',VER)}catch(e){}return Promis
 $('upd').addEventListener('click',()=>{$('upd').textContent='Pobieram…';update()});
 // Samoczynna aktualizacja: przy otwarciu i powrocie do programu sprawdza numer wersji na GitHubie.
 // Przeładowuje tylko, gdy nie ma wpisanego profilu; każdą nową wersję próbuje raz na sesję (bez pętli).
-const VER='3';
+const VER='4';
 function check(){
   if(dp)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{
