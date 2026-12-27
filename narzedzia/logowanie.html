@@ -36,7 +36,9 @@ p{margin:0;min-height:1.4em;color:#ff6b6b;font-size:16px}
 const $=id=>document.getElementById(id),D=JSON.parse($('dane').textContent),MK='p4new-klucz';
 const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // Odszyfrowana strona zastępuje tę w całości.
-const pokaz=h=>{document.open();document.write(h);document.close()};
+// Dopiero po pełnym wczytaniu: wcześniej document.open() nic nie czyści i style logowania psują układ programu.
+const gotowe=new Promise(r=>{const f=()=>setTimeout(r,0);document.readyState==='complete'?f():addEventListener('load',f,{once:true})});
+const pokaz=async h=>{await gotowe;document.open();document.write(h);document.close()};
 const odczyt=async raw=>{
   const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(D.iv)},k,b(D.ct)))};
